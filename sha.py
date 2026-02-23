@@ -1,33 +1,61 @@
-def ascii_to_binary(text):
-    binary_list = [format(ord(char), '08b') for char in text]
-    return ''.join(binary_list)
+from functions import preprocess
+from functions import left_rotate
+from functions import block_processor
+from functions import word_gen
 
+def sha1_gen(str):
+    blocks = preprocess(str)
 
-input_string = "Hello"
-binary_output = ascii_to_binary(input_string)
+    H0 = 0x67452301
+    H1 = 0xEFCDAB89
+    H2 = 0x98BADCFE
+    H3 = 0x10325476
+    H4 = 0xC3D2E1F0
 
+    processed_blocks = block_processor(blocks)
 
-init_bin_length = len(binary_output)
+    for block in processed_blocks:
+        loop_words = word_gen(block)
 
-rem_len = 448 - init_bin_length
+        a = H0
+        b = H1
+        c = H2
+        d = H3
+        e = H4
 
-if rem_len > 0:
-    binary_output += '1'
-    for x in range(rem_len - 1):
-        binary_output += '0'
+        for i in range(80):
+            if i <= 19:
+                f = (b & c) | (((~b) & 0xFFFFFFFF) & d)
+                k = 0x5A827999
+            elif i <= 39:
+                f = b ^ c ^ d
+                k = 0x6ED9EBA1
+            elif i <= 59:
+                f = (b & c) | (b & d) | (c & d)
+                k = 0x8F1BBCDC
+            else:
+                f = b ^ c ^ d
+                k = 0xCA62C1D6
 
-binary_string = format(init_bin_length, 'b')
-binary_string_length = len(binary_string)
-rem_bin_string_length = 64 - binary_string_length
+            temp = (left_rotate(a, 5) + f + e + k + loop_words[i]) & 0xFFFFFFFF
+            e = d
+            d = c
+            c = left_rotate(b, 30)
+            b = a
+            a = temp
 
+        H0 = (H0 + a) & 0xFFFFFFFF
+        H1 = (H1 + b) & 0xFFFFFFFF
+        H2 = (H2 + c) & 0xFFFFFFFF
+        H3 = (H3 + d) & 0xFFFFFFFF
+        H4 = (H4 + e) & 0xFFFFFFFF
 
-add = ''
+    final_hash = (
+        format(H0, '08x') +
+        format(H1, '08x') +
+        format(H2, '08x') +
+        format(H3, '08x') +
+        format(H4, '08x')
+    )
 
-for x in range(rem_bin_string_length):
-    add += '0'
-
-final_block = binary_output + add + binary_string
-
-print(final_block)
-print(len(final_block))
-
+    return final_hash
